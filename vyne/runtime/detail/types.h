@@ -31,15 +31,15 @@ typedef enum {
     V_MODULE = 8,
     V_REFERENCE = 9,
     V_MAP = 10,
-    V_F64_ARRAY = 11,   // NEW: .as.arr_f64 — raw double* data, O(1) box/unbox
+    V_F64_ARRAY = 11, // NEW: .as.arr_f64 — raw double* data, O(1) box/unbox
     V_I64_ARRAY = 12,
     V_FLOAT32 = 13,
-    V_F32_ARRAY = 14    // NEW: .as.arr_i64 — raw int64_t* data, O(1) box/unbox
+    V_F32_ARRAY = 14 // NEW: .as.arr_i64 — raw int64_t* data, O(1) box/unbox
 } VyneType;
 
 struct VyneValue {
     VyneType type;
-    uint32_t  _reserved;
+    uint32_t _reserved;
     union {
         double f64;
         int64_t i64;
@@ -65,22 +65,22 @@ typedef struct VyneArray {
     int capacity;
 } VyneArray;
 
-typedef struct VyneArray_f64 {   // named so the union can forward-reference it
-    double*  data;
-    int64_t  size;
-    int64_t  cap;
+typedef struct VyneArray_f64 { // named so the union can forward-reference it
+    double* data;
+    int64_t size;
+    int64_t cap;
 } VyneArray_f64;
 
-typedef struct VyneArray_i64 {   // named so the union can forward-reference it
+typedef struct VyneArray_i64 { // named so the union can forward-reference it
     int64_t* data;
-    int64_t  size;
-    int64_t  cap;
+    int64_t size;
+    int64_t cap;
 } VyneArray_i64;
 
-typedef struct VyneArray_f32 {   // Float32 payload, same layout as f64
-    float*   data;
-    int64_t  size;
-    int64_t  cap;
+typedef struct VyneArray_f32 { // Float32 payload, same layout as f64
+    float* data;
+    int64_t size;
+    int64_t cap;
 } VyneArray_f32;
 
 // ============================================================================
@@ -111,7 +111,7 @@ typedef struct VyneSlice_i64 {
 } VyneSlice_i64;
 
 typedef struct VyneSlice_f32 {
-    float*  data;
+    float* data;
     int64_t size;
 } VyneSlice_f32;
 
@@ -119,14 +119,14 @@ typedef struct VyneSlice_f32 {
 // MAP
 // ============================================================================
 typedef struct VyneMapEntry {
-    const char* key;    // NULL = empty, TOMBSTONE = deleted
+    const char* key; // NULL = empty, TOMBSTONE = deleted
     VyneValue value;
 } VyneMapEntry;
 
 #define VYNE_TOMBSTONE ((const char*)1)
 
 typedef struct VyneMap {
-    VyneMapEntry* entries;   // 2^n slots
+    VyneMapEntry* entries; // 2^n slots
     int size;
     int capacity;
     int tombstones;
@@ -135,7 +135,7 @@ typedef struct VyneMap {
 // Control byte sentinels. H2 values are 0x00..0x7F from the top 7 bits
 // of the key hash; 0x80 is empty, 0xFE is deleted. Chosen so a SIMD
 // compare against (hash >> 25) finds candidates in a 16-byte group.
-#define VYNE_MAP_EMPTY   0x80u
+#define VYNE_MAP_EMPTY 0x80u
 #define VYNE_MAP_DELETED 0xFEu
 
 // TODO IMPLEMENT TOMBSTONES
@@ -161,7 +161,7 @@ typedef struct VyneMap {
 // ============================================================================
 
 typedef struct VyneStringBuilder {
-    char*  data;
+    char* data;
     size_t size;
     size_t capacity;
 } VyneStringBuilder;
@@ -205,9 +205,11 @@ static inline bool vyne_values_equal(VyneValue a, VyneValue b);
 static inline VyneValue vyne_to_string(VyneValue v);
 
 static inline VyneValue vyne_array_get(VyneValue arr_val, VyneValue index_val);
-static inline void vyne_array_set(VyneValue arr_val, VyneValue index_val, VyneValue rhs);
+static inline void
+vyne_array_set(VyneValue arr_val, VyneValue index_val, VyneValue rhs);
 static inline void vyne_array_push(VyneValue arr_val, VyneValue val);
 static inline VyneValue vyne_map_deepcopy(VyneValue mp);
+static inline VyneValue vyne_deep_copy(VyneValue source);
 
 // ============================================================================
 // FUNCTION
@@ -241,4 +243,3 @@ typedef struct VyneMethodEntry {
 
 static VyneMethodEntry g_method_table[VYNE_MAX_METHODS];
 static int g_method_count = 0;
-

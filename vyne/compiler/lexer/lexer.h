@@ -185,6 +185,7 @@ static const std::unordered_map<std::string_view, VTokenType> keywords = {
     {"defer", VTokenType::Defer},
     {"free", VTokenType::BuiltIn},
     {"drop", VTokenType::BuiltIn},
+    {"copy", VTokenType::BuiltIn},
     {"in", VTokenType::In},
     {"try", VTokenType::Try},
     {"catch", VTokenType::Catch},

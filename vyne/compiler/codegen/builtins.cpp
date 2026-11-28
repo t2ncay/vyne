@@ -34,10 +34,8 @@ static void ensureVmemIncludeForDrop(C_Emitter& e) {
 // VariableNode::getCExpr and RegionCommitNode::compile. Kept local so the
 // three sites can evolve independently (they already differ in how they
 // report errors).
-static std::string resolveLvalueName(
-    C_Emitter& e,
-    const std::string& originalName
-) {
+static std::string
+resolveLvalueName(C_Emitter& e, const std::string& originalName) {
     std::string sanitized = originalName;
     std::replace(sanitized.begin(), sanitized.end(), '.', '_');
 
@@ -57,19 +55,24 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
         return "vyne_null()";
     }
     if (funcName == "string") {
-        if (arguments.empty()) return "vyne_string(\"\")";
+        if (arguments.empty())
+            return "vyne_string(\"\")";
         std::string temp = e.newTemp("str");
-        e.emit("VyneValue " + temp + " = vyne_to_string(" +
-               e.boxAny(arguments[0]->getCExpr(e)) + ");");
+        e.emit(
+            "VyneValue " + temp + " = vyne_to_string(" +
+            e.boxAny(arguments[0]->getCExpr(e)) + ");"
+        );
         return temp;
     }
     if (funcName == "int64") {
-        std::string arg = arguments.empty() ? "vyne_null()"
-                                            : e.boxAny(arguments[0]->getCExpr(e));
+        std::string arg = arguments.empty()
+                              ? "vyne_null()"
+                              : e.boxAny(arguments[0]->getCExpr(e));
         return "vyne_to_int(" + arg + ")";
     }
     if (funcName == "float32" || funcName == "float64") {
-        const VType want = funcName == "float32" ? VType::Float32 : VType::Float64;
+        const VType want =
+            funcName == "float32" ? VType::Float32 : VType::Float64;
         const CType resultType = CType::fromVType(want);
         const std::string temp = e.newTemp("convert");
         std::string value = want == VType::Float32 ? "0.0f" : "0.0";
@@ -80,10 +83,10 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
             const std::string raw = node->getCExpr(e);
             const CType* native = e.exprNativeType(raw);
             const bool numericLiteral = node->type() == NodeType::NUMBER;
-            const bool nativeNumeric = native &&
-                (native->kind == CType::Kind::Int64 ||
-                 native->kind == CType::Kind::Float32 ||
-                 native->kind == CType::Kind::Float64);
+            const bool nativeNumeric =
+                native && (native->kind == CType::Kind::Int64 ||
+                           native->kind == CType::Kind::Float32 ||
+                           native->kind == CType::Kind::Float64);
             if (numericLiteral || nativeNumeric) {
                 value = coerceToNative(e, node, raw, want);
             } else {
@@ -92,9 +95,12 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
                 // so coercion cannot repeat calls/side effects in raw.
                 const std::string box = e.newTemp("converted_box");
                 const std::string converter = want == VType::Float32
-                    ? "vyne_to_float32" : "vyne_to_float";
-                e.emit("VyneValue " + box + " = " + converter + "(" +
-                       e.boxAny(raw) + ");");
+                                                  ? "vyne_to_float32"
+                                                  : "vyne_to_float";
+                e.emit(
+                    "VyneValue " + box + " = " + converter + "(" +
+                    e.boxAny(raw) + ");"
+                );
                 value = coerceToNative(e, nullptr, box, want);
             }
         }
@@ -104,22 +110,48 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
         e.declareNativeTemp(temp, resultType);
         return temp;
     }
+
+    if (funcName == "copy") {
+        if (arguments.size() != 1) {
+            throw std::runtime_error(
+                "Compile Error (VNE-XXX): copy(x) takes exactly one argument, "
+                "got " +
+                std::to_string(arguments.size()) + " (line " +
+                std::to_string(lineNumber) + ")."
+            );
+        }
+
+        std::string raw = arguments[0]->getCExpr(e);
+        std::string arg = e.boxAny(raw);
+        std::string temp = e.newTemp("copy_res");
+
+        e.emit("VyneValue " + temp + " = vyne_deep_copy(" + arg + ");");
+
+        return temp;
+    }
     if (funcName == "sizeof") {
-        if (arguments.empty()) return "vyne_int(0)";
+        if (arguments.empty())
+            return "vyne_int(0)";
         std::string arg = e.boxAny(arguments[0]->getCExpr(e));
         std::string temp = e.newTemp("sz");
-        e.emit("VyneValue " + temp + " = vyne_int(vyne_get_sizeof(" + arg + "));");
+        e.emit(
+            "VyneValue " + temp + " = vyne_int(vyne_get_sizeof(" + arg + "));"
+        );
         return temp;
     }
     if (funcName == "type") {
-        if (arguments.empty()) return "vyne_string(\"null\")";
+        if (arguments.empty())
+            return "vyne_string(\"null\")";
         std::string temp = e.newTemp("type");
-        e.emit("VyneValue " + temp + " = vyne_string(vyne_get_type_name(" +
-               e.boxAny(arguments[0]->getCExpr(e)) + "));");
+        e.emit(
+            "VyneValue " + temp + " = vyne_string(vyne_get_type_name(" +
+            e.boxAny(arguments[0]->getCExpr(e)) + "));"
+        );
         return temp;
     }
     if (funcName == "free") {
-        if (arguments.empty()) return "vyne_null()";
+        if (arguments.empty())
+            return "vyne_null()";
         // Free is a no-op in the C runtime since we use arena allocation
         e.emit("// free() called on: " + e.boxAny(arguments[0]->getCExpr(e)));
         return "vyne_null()";
@@ -138,7 +170,8 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
             throw std::runtime_error(
                 "Compile Error (VNE-083): drop(x) requires an lvalue "
                 "variable, not an expression (line " +
-                std::to_string(lineNumber) + ").\n"
+                std::to_string(lineNumber) +
+                ").\n"
                 "  Drop is a LIFO tail reclamation; it needs the variable "
                 "whose allocation should be released."
             );
@@ -151,7 +184,8 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
                 "Compile Error (VNE-083): drop(x) currently supports typed "
                 "Array<Float64>, Array<Float32>, and Array<Int64> variables "
                 "(line " +
-                std::to_string(lineNumber) + ").\n"
+                std::to_string(lineNumber) +
+                ").\n"
                 "  The container must be a native typed array so its LIFO "
                 "payload can be released without a per-element scan."
             );
@@ -185,33 +219,46 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
 
         ensureVmemIncludeForDrop(e);
         std::string temp = e.newTemp("drop_ok");
-        e.emit(
-            "VyneValue " + temp + " = " + fn + "(&" + cVar + ");"
-        );
+        e.emit("VyneValue " + temp + " = " + fn + "(&" + cVar + ");");
         return temp;
     }
     if (funcName == "exit") {
         if (!arguments.empty()) {
-            e.emit("exit((int)" + e.boxAny(arguments[0]->getCExpr(e)) + ".as.i64);");
+            e.emit(
+                "exit((int)" + e.boxAny(arguments[0]->getCExpr(e)) + ".as.i64);"
+            );
         } else {
             e.emit("exit(0);");
         }
         return "vyne_null()";
     }
     if (funcName == "sequence") {
-        if (arguments.size() < 2) return "vyne_array_create(0)";
+        if (arguments.size() < 2)
+            return "vyne_array_create(0)";
         std::string start = e.boxAny(arguments[0]->getCExpr(e));
-        std::string end   = e.boxAny(arguments[1]->getCExpr(e));
-        std::string temp  = e.newTemp("seq");
-        std::string iv    = e.newTemp("i");
-        std::string nTmp  = e.newTemp("seq_n");
+        std::string end = e.boxAny(arguments[1]->getCExpr(e));
+        std::string temp = e.newTemp("seq");
+        std::string iv = e.newTemp("i");
+        std::string nTmp = e.newTemp("seq_n");
 
-        e.emit("int64_t " + nTmp + " = (" + end + ").as.i64 - (" + start + ").as.i64;");
+        e.emit(
+            "int64_t " + nTmp + " = (" + end + ").as.i64 - (" + start +
+            ").as.i64;"
+        );
         e.emit("if (" + nTmp + " < 0) " + nTmp + " = 0;");
-        e.emit("VyneValue " + temp + " = vyne_array_create((int)" + nTmp + ");");
-        e.emitBlockOpen("for (int64_t " + iv + " = 0; " + iv + " < " + nTmp + "; " + iv + "++) {");
-        e.emit("vyne_array_set(" + temp + ", vyne_int(" + iv + "), "
-               "vyne_int((" + start + ").as.i64 + " + iv + "));");
+        e.emit(
+            "VyneValue " + temp + " = vyne_array_create((int)" + nTmp + ");"
+        );
+        e.emitBlockOpen(
+            "for (int64_t " + iv + " = 0; " + iv + " < " + nTmp + "; " + iv +
+            "++) {"
+        );
+        e.emit(
+            "vyne_array_set(" + temp + ", vyne_int(" + iv +
+            "), "
+            "vyne_int((" +
+            start + ").as.i64 + " + iv + "));"
+        );
         e.emitBlockClose();
         return temp;
     }
@@ -223,4 +270,6 @@ std::string BuiltInCallNode::getCExpr(C_Emitter& e) const {
     return "vyne_null()";
 }
 
-void BuiltInCallNode::compile(C_Emitter& e) const { getCExpr(e); }
+void BuiltInCallNode::compile(C_Emitter& e) const {
+    getCExpr(e);
+}
