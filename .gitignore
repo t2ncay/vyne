@@ -69,3 +69,6 @@ examples/optimization/build/
 # Maintained benchmark tooling (reports remain ignored).
 !bench.ps1
 !examples/training/bench.ps1
+
+# ignore my submissions
+docs/submissions/*
