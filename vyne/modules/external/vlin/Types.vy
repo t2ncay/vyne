@@ -54,7 +54,7 @@ group Types :: vlin {
         }
 
         # -- copy ------------------------------------------------------
-        copy() {
+        m_copy() {
             r :: Int64 := self.row;
             c :: Int64 := self.col;
             n :: Int64 := r * c;
