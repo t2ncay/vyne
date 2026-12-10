@@ -26,7 +26,7 @@ out(r.x[0] + ", " + r.x[1] + ", " + r.x[2]);
 | :--- | :--- |
 | `Types.vy` | `CSR`, `Series`, `SolverResult` |
 | `Kernels.vy` | SpMV, dot, axpy, sum-of-squares leaves |
-| `Constructors.vy` | zeros, identity, diagonal, from_dense, to_dense, transpose, copy |
+| `Constructors.vy` | zeros, identity, diagonal, from_dense, to_dense, transpose, deep_copy |
 | `Ops.vy` | SpMV wrapper, residual, Frobenius norm, conjugate gradient |
 | `vsparse.vy` | facade |
 
@@ -44,7 +44,7 @@ range `row_ptr[r] .. row_ptr[r+1]`. `row_ptr` has `rows + 1` entries and
 | `from_dense(dense, rows, cols)` | CSR with explicit zeros removed |
 | `to_dense(A)` | row-major `Array<Float64>` |
 | `transpose(A)` | CSR of A^T, O(nnz + cols) |
-| `copy(A)` | independent CSR |
+| `deep_copy(A)` | independent CSR |
 | `row_count(A)` / `col_count(A)` / `nonzero_count(A)` | shape introspection |
 
 Direct construction is zero-copy:

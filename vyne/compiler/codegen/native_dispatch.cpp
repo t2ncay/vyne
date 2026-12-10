@@ -76,9 +76,16 @@ std::optional<std::string> tryEmitNativeCall(
         const CType& want = (*paramTypes)[i];
 
         if (want.kind == CType::Kind::Array && !want.args.empty()) {
+            // Accept both a container value (`VyneArray_f64`) and a
+            // borrowed raw pointer (`RawArrayPtr`, i.e. the `double*`
+            // a native ABI uses for an Array<Float64> parameter). The
+            // latter is what makes native-to-native array forwarding
+            // possible: a native body can pass its own `T*` parameter
+            // straight to another native function taking `Array<T>`.
             const CType* have = argCTypes[i];
-            if (!have || have->kind != CType::Kind::Array ||
-                have->args.empty() ||
+            if (!have || have->args.empty() ||
+                (have->kind != CType::Kind::Array &&
+                 have->kind != CType::Kind::RawArrayPtr) ||
                 have->args[0].toVType() != want.args[0].toVType()) {
                 return std::nullopt;
             }
@@ -150,7 +157,13 @@ std::optional<std::string> tryEmitNativeCall(
         const CType& want = (*paramTypes)[i];
 
         if (want.kind == CType::Kind::Array && !want.args.empty()) {
-            argList += argCExprs[i] + ".data";
+            const CType* have = argCTypes[i];
+            if (have && have->kind == CType::Kind::RawArrayPtr) {
+                // Already a borrowed T*; forward it unchanged.
+                argList += argCExprs[i];
+            } else {
+                argList += argCExprs[i] + ".data";
+            }
         } else if (want.kind == CType::Kind::Slice && !want.args.empty()) {
             // The native signature takes a pointer to a Slice. A slice-typed
             // local is already a pointer (slicePtr); a materialised view is
@@ -233,6 +246,28 @@ std::optional<std::string> tryEmitNativeCall(
         } else {
             argList += coerceToNative(e, orderedArgs[i], argCExprs[i],
                                       want.toVType());
+        }
+    }
+
+    // Append the hidden length arguments that mirror the callee's
+    // trailing `int64_t` parameters (see emitNativeFunctionBody). Every
+    // Array-typed formal gets one, in declaration order. A container
+    // value carries `.size`; a borrowed RawArrayPtr forwards its own
+    // hidden length. If neither is available the call cannot be lowered
+    // natively, so fall back to the boxed ABI.
+    for (size_t i = 0; i < paramTypes->size(); ++i) {
+        const CType& want = (*paramTypes)[i];
+        if (want.kind != CType::Kind::Array || want.args.empty())
+            continue;
+        const CType* have = argCTypes[i];
+        if (have && have->kind == CType::Kind::Array) {
+            argList += ", " + argCExprs[i] + ".size";
+        } else if (have && have->kind == CType::Kind::RawArrayPtr) {
+            const std::string* len = e.lookupRawArrayLength(argCExprs[i]);
+            if (!len) return std::nullopt;
+            argList += ", " + *len;
+        } else {
+            return std::nullopt;
         }
     }
 

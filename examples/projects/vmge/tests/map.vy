@@ -7,15 +7,15 @@ vmge_check(world.count() == 3 && world.value(1, 0) == 10.0, "load legacy records
 vmge_check(!world.place(-2.0, 1.0, 4.0, 2.0, 1), "reject occupied cell");
 vmge_check(world.remove(-2.0, 1.0, 4.0) == 2 && world.count() == 1, "remove every legacy duplicate");
 vmge_check(world.place(2.0, 1.0, -4.0, 2.0, 2), "place into reused capacity");
-copy :: VMGEMap := vmge_map_parse(vmge_map_text(world), 8);
-vmge_check(copy.count() == world.count(), "serialize record count");
+roundtrip :: VMGEMap := vmge_map_parse(vmge_map_text(world), 8);
+vmge_check(roundtrip.count() == world.count(), "serialize record count");
 precise :: VMGEMap := vmge_map_parse("0.1234567890123,-0,1.000000000001,0.3333333333333,2;", 8);
 precise_copy :: VMGEMap := vmge_map_parse(vmge_map_text(precise), 8);
 vmge_check(precise.value(0, 0) == precise_copy.value(0, 0) && precise.value(0, 3) == precise_copy.value(0, 3), "legacy floating point precision survives save/reload");
 i :: Int64 := 0;
 while i < world.count() {
     field :: Int64 := 0;
-    while field < 5 { vmge_check(world.value(i, field) == copy.value(i, field), "map numeric round trip"); field = field + 1; }
+    while field < 5 { vmge_check(world.value(i, field) == roundtrip.value(i, field), "map numeric round trip"); field = field + 1; }
     i = i + 1;
 }
 bad := ["0,0,0,2;", "0,,0,2,0;", "0,0,0,0,0;", "0,0,0,-1,0;", "0,0,0,2,8;", "0,0,0,2,-1;", "0,0,0,2,1.5;", "oops,0,0,2,0;", "1e,0,0,2,0;", "1e309,0,0,2,0;", "NaN,0,0,2,0;", "0,0,0,2,0,1;"];

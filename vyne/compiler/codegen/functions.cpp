@@ -402,6 +402,20 @@ static void emitNativeFunctionBody(
         }
     }
 
+    // Array<T> parameters are borrowed `T*` in the native ABI, which
+    // carries no length. Append a companion `int64_t` for every such
+    // parameter so the body can lower `.size()` / `.length()` and so a
+    // native-to-native call can forward the length when it forwards the
+    // pointer. The parameters are appended in declaration order, which
+    // is the same order tryEmitNativeCall appends its length arguments.
+    for (size_t i = 0; i < parameters.size(); ++i) {
+        if (parameters[i].type == VType::Array &&
+            parameters[i].arrayElemType != VType::Unknown) {
+            paramList += ", int64_t v_" + nativeName + "_" +
+                         parameters[i].name + "_len";
+        }
+    }
+
     e.emitGlobalDecl(retCName + " fn_" + nativeName + "(" + paramList + ");");
 
     e.emit("// native variant of " + nativeName);
@@ -416,6 +430,9 @@ static void emitNativeFunctionBody(
             raw.kind = CType::Kind::RawArrayPtr;
             raw.args.push_back(CType::fromVType(parameters[i].arrayElemType));
             e.declareLocal(pName, raw);
+            // `.size()` / `.length()` on this parameter reads the hidden
+            // companion length declared in the signature above.
+            e.setRawArrayLength(pName, pName + "_len");
         } else if (parameters[i].type == VType::Slice &&
                    parameters[i].sliceElemType != VType::Unknown) {
             CType slice;

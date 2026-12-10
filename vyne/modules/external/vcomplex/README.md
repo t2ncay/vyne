@@ -52,7 +52,7 @@ out(vcomplex.abs(vcomplex.Complex(3.0, 4.0)));  # 5.0
 | --- | --- |
 | `zeros(n)` | `ComplexArray` of zeroes |
 | `from_parts(re, im, n)` | copy boxed arrays; construct `ComplexArray(re, im, n)` directly for zero-copy |
-| `copy(a)` | deep copy |
+| `deep_copy(a)` | deep copy |
 | `a_add(a, b)` / `a_sub` | element-wise sum/difference |
 | `a_mul(a, b)` | element-wise product |
 | `a_scale(a, s)` | scalar multiply |

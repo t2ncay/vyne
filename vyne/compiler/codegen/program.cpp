@@ -30,23 +30,26 @@
 // An Array<Float64> / Array<Int64> parameter lowers to a bare
 // `double* __restrict__` / `int64_t* __restrict__` in the native ABI
 // (see emitNativeFunctionBody: RawArrayPtr). That representation keeps
-// the ABI unboxed but drops the length and the container — so *any*
-// method call on the parameter (`.size()`, `.length()`, `.push()`,
-// `.pop()`, `.sort()`, …) cannot be lowered from a raw pointer alone.
+// the ABI unboxed but drops the length and the container — so most
+// method calls on the parameter (`.push()`, `.pop()`, `.sort()`, …)
+// cannot be lowered from a raw pointer alone.
 //
-// Kernel functions work around this deliberately by taking an explicit
-// `n :: Int64` parameter; they never call a method on an array argument.
-// Wrapper functions that do call one — `vlin.add_bias` uses
-// `if b.size() != c` — cannot be emitted as native variants.
+// `.size()` / `.length()` are the exception: the native signature now
+// carries a hidden trailing `int64_t` length per array parameter (see
+// emitNativeFunctionBody), so the query lowers to that companion value.
+// This lets wrappers like `vfft.forward_typed` stay on the native ABI
+// while still reading their input length. Methods that mutate or need
+// capacity still disqualify the native variant.
 //
 // The walk is intentionally conservative. It descends through the AST
 // nodes whose sub-nodes expose public accessors (BinOp, Unary,
 // Assignment, IndexAccess, If, Block, FunctionCall, MemberAccess). Nodes
 // whose sub-tree is not publicly reachable (WhileNode body, ForNode body,
-// ReturnNode expression) are skipped. A `.size()` hidden inside one of
-// those skipped sub-trees is caught by the defense-in-depth check in
-// tryEmitTypedArrayMethod, which throws a clear Compile Error rather
-// than emitting invalid C.
+// ReturnNode expression) are skipped. A `.size()` hidden in one of those
+// skipped sub-trees still lowers, because every array parameter carries
+// a hidden length. A mutating method hidden there is caught by the
+// defense-in-depth check in tryEmitTypedArrayMethod, which throws a
+// clear Compile Error rather than emitting invalid C.
 static bool callsAnyMethodOnArrayParam(
     const ASTNode* n,
     const std::unordered_set<std::string>& arrayParams
@@ -66,7 +69,15 @@ static bool callsAnyMethodOnArrayParam(
         if (recv && recv->type() == NodeType::VARIABLE) {
             auto* vn = static_cast<const VariableNode*>(recv);
             if (arrayParams.count(vn->getOriginalName())) {
-                return true;
+                // `.size()` / `.length()` are supported on a raw array
+                // parameter: the native variant carries a hidden
+                // companion length (see emitNativeFunctionBody), so the
+                // query lowers without a container. Every other method
+                // (push/pop/sort/...) needs capacity or a container and
+                // still disqualifies the native variant.
+                const std::string& m = mc->getMethodName();
+                if (m != "size" && m != "length")
+                    return true;
             }
         }
 

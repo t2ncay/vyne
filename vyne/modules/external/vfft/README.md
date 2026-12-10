@@ -147,15 +147,15 @@ whose parameters are all `Array<Float64>` and whose return type is
 its signature. Keeping the plan management in `Ops.vy` and the numeric
 loop in `Kernels.vy` is what allows the inner loop to run unboxed.
 
-### The butterfly kernel is a leaf
+### Native-to-native array calls
 
-`fft_kernel` calls nothing that takes an array parameter. This is
-deliberate: the current Vyne codegen does not support native-to-native
-calls with array arguments (the emitter's `tryEmitNativeCall` rejects
-`RawArrayPtr` parameters on the callee side). A kernel that called
-another array-taking kernel would fall back to the boxed ABI and lose
-the entire benefit of the native surface. Keeping `fft_kernel` a leaf
-is what keeps it fast.
+The emitter forwards a native `T*` array parameter directly into
+another native function that takes `Array<T>`, together with the
+hidden length parameter that backs `.size()`. This is what lets the
+zero-copy wrappers (`forward_typed`, `inverse_typed`) pass the
+caller's buffers straight into `fft_kernel` without boxing.
+`fft_kernel` is still a leaf in the call graph — it calls nothing —
+which keeps it fast.
 
 ---
 

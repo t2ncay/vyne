@@ -88,7 +88,7 @@ fn :: vsparse from_dense(dense :: Array, rows :: Int64,
     return vsparse.CSR(values, col_idx, row_ptr, rows, cols, nnz);
 }
 
-fn :: vsparse copy(A :: vsparse.CSR) -> vsparse.CSR {
+fn :: vsparse deep_copy(A :: vsparse.CSR) -> vsparse.CSR {
     values :: Array<Float64> := [];
     col_idx :: Array<Int64> := [];
     row_ptr :: Array<Int64> := [];
