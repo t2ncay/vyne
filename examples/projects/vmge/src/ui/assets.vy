@@ -674,11 +674,11 @@ fn se_import_asset(root :: String, source :: String) -> String {
         throw "Cannot write the imported asset";
     }
     try {
-        copy :: Array := se_import_read_bytes(destination, length);
-        matches :: Bool := copy.size() == bytes.size();
+        imported :: Array := se_import_read_bytes(destination, length);
+        matches :: Bool := imported.size() == bytes.size();
         i :: Int64 := 0;
         while matches && i < bytes.size() {
-            if copy[i] != bytes[i] {
+            if imported[i] != bytes[i] {
                 matches = false;
             }
             i = i + 1;

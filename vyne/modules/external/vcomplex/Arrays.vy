@@ -37,7 +37,7 @@ fn :: vcomplex from_parts(re :: Array, im :: Array,
     return vcomplex.ComplexArray(red, imd, n);
 }
 
-fn :: vcomplex copy(a :: vcomplex.ComplexArray) -> vcomplex.ComplexArray {
+fn :: vcomplex deep_copy(a :: vcomplex.ComplexArray) -> vcomplex.ComplexArray {
     result :: vcomplex.ComplexArray := vcomplex.zeros(a.n);
     through i :: 0..a.n-1 -> loop {
         result.re[i] = a.re[i];

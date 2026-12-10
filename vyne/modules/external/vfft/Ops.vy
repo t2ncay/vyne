@@ -1,9 +1,4 @@
 # vfft/Ops.vy — user-facing transforms with cached plan per N.
-#
-# The two costs that dominated the original kernel were:
-#   1. Twiddle table rebuilt on every call (N/2 cos + N/2 sin).
-#   2. bit_reverse computed in O(k²) per output index.
-# Both are now built once per N and stored in _plan.
 
 ruleset { dynamic_casting };
 
@@ -12,14 +7,14 @@ use native vmath;
 
 module vfft;
 
-# A Plan is the precomputed state for a given FFT length. Built once
-# on the first call with a new N, reused on every subsequent call.
 interface Plan {
-    n      :: Int64,
-    bits   :: Int64,
-    tw_re  :: Array<Float64>,
-    tw_im  :: Array<Float64>,
-    bitrev :: Array<Int64>,
+    n          :: Int64,
+    bits       :: Int64,
+    tw_re      :: Array<Float64>,
+    tw_im      :: Array<Float64>,
+    bitrev     :: Array<Int64>,
+    scratch_re :: Array<Float64>,
+    scratch_im :: Array<Float64>,
 }
 
 fn :: vfft make_plan(n :: Int64) -> vfft.Plan {
@@ -36,11 +31,15 @@ fn :: vfft make_plan(n :: Int64) -> vfft.Plan {
     };
 
     bitrev :: Array<Int64> := [];
+    scratch_re :: Array<Float64> := [];
+    scratch_im :: Array<Float64> := [];
     through i :: 0..n-1 -> loop {
         bitrev.push(vfft.bit_reverse(i, bits));
+        scratch_re.push(0.0);
+        scratch_im.push(0.0);
     };
 
-    return vfft.Plan(n, bits, tw_re, tw_im, bitrev);
+    return vfft.Plan(n, bits, tw_re, tw_im, bitrev, scratch_re, scratch_im);
 }
 
 # Cached plan. Invalid when _plan_n doesn't match the requested N.
@@ -54,24 +53,24 @@ fn :: vfft ensure_plan(n :: Int64) -> Int64 {
     return 0;
 }
 
+# --- General API (accepts untyped Array, uses persistent scratch) ---
+
 fn :: vfft forward(re :: Array, im :: Array) -> Int64 {
     n :: Int64 := re.size();
     if n <= 1 { return 0; }
     vfft.ensure_plan(n);
 
-    re_n :: Array<Float64> := [];
-    im_n :: Array<Float64> := [];
     through i :: 0..n-1 -> loop {
-        re_n.push(re[i]);
-        im_n.push(im[i]);
+        _plan.scratch_re[i] = re[i];
+        _plan.scratch_im[i] = im[i];
     };
 
-    vfft.fft_kernel(re_n, im_n, _plan.n, _plan.bits,
+    vfft.fft_kernel(_plan.scratch_re, _plan.scratch_im, _plan.n, _plan.bits,
                     _plan.tw_re, _plan.tw_im, _plan.bitrev);
 
     through i :: 0..n-1 -> loop {
-        re[i] = re_n[i];
-        im[i] = im_n[i];
+        re[i] = _plan.scratch_re[i];
+        im[i] = _plan.scratch_im[i];
     };
     return 0;
 }
@@ -81,21 +80,50 @@ fn :: vfft inverse(re :: Array, im :: Array) -> Int64 {
     if n <= 1 { return 0; }
     vfft.ensure_plan(n);
 
-    # Conjugate input, forward, conjugate output, scale by 1/N.
-    re_n :: Array<Float64> := [];
-    im_n :: Array<Float64> := [];
     through i :: 0..n-1 -> loop {
-        re_n.push(re[i]);
-        im_n.push(0.0 - im[i]);
+        _plan.scratch_re[i] = re[i];
+        _plan.scratch_im[i] = 0.0 - im[i];
     };
 
-    vfft.fft_kernel(re_n, im_n, _plan.n, _plan.bits,
+    vfft.fft_kernel(_plan.scratch_re, _plan.scratch_im, _plan.n, _plan.bits,
                     _plan.tw_re, _plan.tw_im, _plan.bitrev);
 
     inv_n :: Float64 := 1.0 / float64(n);
     through i :: 0..n-1 -> loop {
-        re[i] = re_n[i] * inv_n;
-        im[i] = (0.0 - im_n[i]) * inv_n;
+        re[i] = _plan.scratch_re[i] * inv_n;
+        im[i] = (0.0 - _plan.scratch_im[i]) * inv_n;
+    };
+    return 0;
+}
+
+# --- Zero-Copy Typed API (caller must pass Array<Float64>) ---
+
+fn :: vfft forward_typed(re :: Array<Float64>, im :: Array<Float64>) -> Int64 {
+    n :: Int64 := re.size();
+    if n <= 1 { return 0; }
+    vfft.ensure_plan(n);
+
+    vfft.fft_kernel(re, im, _plan.n, _plan.bits,
+                    _plan.tw_re, _plan.tw_im, _plan.bitrev);
+    return 0;
+}
+
+fn :: vfft inverse_typed(re :: Array<Float64>, im :: Array<Float64>) -> Int64 {
+    n :: Int64 := re.size();
+    if n <= 1 { return 0; }
+    vfft.ensure_plan(n);
+
+    through i :: 0..n-1 -> loop {
+        im[i] = 0.0 - im[i];
+    };
+
+    vfft.fft_kernel(re, im, _plan.n, _plan.bits,
+                    _plan.tw_re, _plan.tw_im, _plan.bitrev);
+
+    inv_n :: Float64 := 1.0 / float64(n);
+    through i :: 0..n-1 -> loop {
+        re[i] = re[i] * inv_n;
+        im[i] = (0.0 - im[i]) * inv_n;
     };
     return 0;
 }

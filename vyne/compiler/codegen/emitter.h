@@ -103,6 +103,14 @@ class C_Emitter {
     std::unordered_map<std::string, CType> nativeTemps;
     std::unordered_map<std::string, std::string> nativeModuleAliases;
 
+    // Hidden length parameters for native-variant array arguments.
+    // Keyed by the C expression naming the raw array parameter
+    // (`v_<fn>_native_<param>`), valued by the C name of the companion
+    // `int64_t` length parameter appended to the native signature. Lets
+    // `.size()`/`.length()` lower inside a native body without a
+    // container: the length travels alongside the borrowed `T*`.
+    std::unordered_map<std::string, std::string> rawArrayLengths;
+
     // Runtime dimensions for a scratch local, keyed by the mangled C
     // name. Populated by ScratchNode::compile when any dim is non-literal;
     // consulted by scratchFlatIndex to compute strides symbolically.
@@ -869,6 +877,19 @@ class C_Emitter {
         nativeTemps[name] = ct;
     }
 
+    void setRawArrayLength(
+        const std::string& dataExpr,
+        const std::string& lenExpr
+    ) {
+        rawArrayLengths[dataExpr] = lenExpr;
+    }
+    const std::string* lookupRawArrayLength(
+        const std::string& dataExpr
+    ) const {
+        auto it = rawArrayLengths.find(dataExpr);
+        return it == rawArrayLengths.end() ? nullptr : &it->second;
+    }
+
     void registerScratchRuntimeDims(
         const std::string& cName,
         std::vector<std::string> dims
@@ -902,6 +923,41 @@ class C_Emitter {
                 "parameter is Slice<T>, or copy into an Array<T> first "
                 "(while lowering '" + expr + "')."
             );
+        }
+        // A native array parameter is a borrowed `T*` plus a hidden
+        // length. If it crosses a boxed boundary (an interface
+        // constructor, a boxed call, a dynamic store, ...), box it as a
+        // non-owning `VyneArray_*` view over the same buffer. This is
+        // O(1) and preserves reference semantics: writes through the
+        // view reach the caller's storage. Capacity is reported as the
+        // length, since the borrowed pointer carries no capacity.
+        if (ct && ct->kind == CType::Kind::RawArrayPtr && !ct->args.empty()) {
+            const std::string* len = lookupRawArrayLength(expr);
+            if (!len) {
+                throw std::runtime_error(
+                    "Compile Error: cannot box borrowed array parameter '" +
+                    expr +
+                    "' - no hidden length is registered for it. This is a "
+                    "compiler bug; please report the source that triggered "
+                    "it."
+                );
+            }
+            VType elem = ct->args[0].toVType();
+            std::string cName = CType::arrayContainerName(elem);
+            std::string wrap;
+            if (elem == VType::Float64)
+                wrap = "vyne_array_f64_to_value";
+            else if (elem == VType::Float32)
+                wrap = "vyne_array_f32_to_value";
+            else if (elem == VType::Int64)
+                wrap = "vyne_array_i64_to_value";
+            else
+                throw std::runtime_error(
+                    "Compile Error: cannot box borrowed array parameter '" +
+                    expr + "' with a non-primitive element type."
+                );
+            return wrap + "(&(" + cName + "){" + expr + ", " + *len + ", " +
+                   *len + "})";
         }
         if (ct && ct->kind == CType::Kind::Array && !ct->args.empty()) {
             const CType& el = ct->args[0];
@@ -2190,6 +2246,7 @@ class C_Emitter {
         globalTypes.clear();
         nativeTemps.clear();
         nativeModuleAliases.clear();
+        rawArrayLengths.clear();
         scratchRuntimeDims.clear();
 
         functionParamTypes.clear();

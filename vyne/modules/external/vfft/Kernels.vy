@@ -5,9 +5,11 @@
 # `Array<Float64>` params become bare `double*` in the emitted C, and
 # `Array<Int64>` becomes `int64_t*`.
 #
-# Native-to-native calls with array params are NOT supported by the
-# current codegen (tryEmitNativeCall rejects RawArrayPtr args). So
-# fft_kernel is a leaf — it calls nothing that takes an array.
+# The emitter forwards a native `T*` array parameter straight into
+# another native function that takes `Array<T>`, so wrappers such as
+# Ops.forward_typed/inverse_typed can keep the zero-copy native path.
+# fft_kernel itself is still a leaf in the call graph (it calls
+# nothing), which keeps it fast.
 #
 # Version 0.2.0: bitwise operators (>> << & | ^ ~) are available now
 # that the parser propagates declared types onto plain variable reads.

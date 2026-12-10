@@ -769,17 +769,28 @@ std::optional<std::string> tryEmitTypedArrayMethod(
         return std::nullopt;
     }
 
-    // Defense-in-depth: a RawArrayPtr receiver is the unboxed parameter
-    // representation (`double* __restrict__`) inside a native variant.
-    // It carries no length and no container, so *no* method call on it
-    // can be lowered here. Falling through would emit
-    // `VyneValue v = <double-pointer>` at the boxed-receiver bind —
-    // invalid C, no useful diagnostic. The gate in ProgramNode::compile
-    // already refuses to emit native variants for such functions;
-    // reaching this branch means the gate missed the call site (e.g.
-    // inside a WhileNode body whose AST sub-nodes are not publicly
-    // reachable by the gate walker). Fail with a Vyne-level message.
+    // A RawArrayPtr receiver is the unboxed parameter representation
+    // (`double* __restrict__`) inside a native variant. It carries no
+    // container, but the native signature carries a hidden companion
+    // length parameter per array argument. `.size()` / `.length()`
+    // lower to that value; anything else (push/pop/sort/...) still
+    // cannot be lowered and is a compiler-gate bug.
     if (rt && rt->kind == CType::Kind::RawArrayPtr) {
+        if (methodName == "size" || methodName == "length") {
+            if (!args.empty()) {
+                throw std::runtime_error(
+                    "Compile Error: Array." + methodName +
+                    "() takes no arguments (line " +
+                    std::to_string(node.lineNumber) + ")."
+                );
+            }
+            if (const std::string* len = e.lookupRawArrayLength(recvRaw)) {
+                std::string temp = e.newTemp("alen");
+                e.emit("int64_t " + temp + " = " + *len + ";");
+                e.declareNativeTemp(temp, CType::fromVType(VType::Int64));
+                return temp;
+            }
+        }
         throw std::runtime_error(
             "Compile Error: cannot call ." + methodName +
             "() on an Array<Float64>/Array<Int64> parameter inside a "
@@ -787,11 +798,12 @@ std::optional<std::string> tryEmitTypedArrayMethod(
             std::to_string(node.lineNumber) +
             ").\n"
             "  The unboxed ABI passes such parameters as a bare pointer, "
-            "which carries no length. This function should have been "
-            "emitted with the boxed ABI instead — if you reached this "
-            "message, the native-variant viability gate in "
-            "ProgramNode::compile missed this call site. Please report "
-            "the source that triggered it as a compiler bug."
+            "which carries no container. Only .size() / .length() are "
+            "supported there, via the hidden length parameter. If you "
+            "reached this message for .size()/.length(), the "
+            "native-variant viability gate in ProgramNode::compile "
+            "missed this call site. Please report the source that "
+            "triggered it as a compiler bug."
         );
     }
 

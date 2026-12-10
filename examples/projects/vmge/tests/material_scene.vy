@@ -18,14 +18,14 @@ material_check(snapshot.integers.size() == 19072 && snapshot.paths.size() == 327
 ss_material_set(m,1,0,0.75); se_record(h,scene); se_undo(h,scene);
 material_check(ss_material_get(m,1,0) == 0.375,"undo snapshots material values"); se_redo(h,scene);
 material_check(ss_material_get(m,1,0) == 0.75,"redo snapshots material values");
-work :: Array<Int64> := ss_ints(128); copy :: Int64 := se_duplicate(scene,scene.handle(2),work);
-other :: MaterialInstance := scene.materials.instances[copy%128]; ss_material_set(other,1,0,0.125);
+work :: Array<Int64> := ss_ints(128); dup :: Int64 := se_duplicate(scene,scene.handle(2),work);
+other :: MaterialInstance := scene.materials.instances[dup%128]; ss_material_set(other,1,0,0.125);
 material_check(ss_material_get(m,1,0) == 0.75 && other.state[1] != m.state[1],"duplicate has independent instance");
 se_copy(play,scene); material_check(ss_material_get(play.materials.instances[2],1,0) == 0.75,"Play copy keeps overrides");
 se_terrain_generate_procedural(scene.world,2,1.0,2.0,42,1,0.125,3,0.625,0.0);
 se_world_parse_scene(staging,se_world_scene_text(scene));
 material_check(ss_material_get(staging.materials.instances[2],1,0) == 0.75 && se_text_read(staging.materials.paths[2]) == "shaders/studio/gain.vshader","v3 resource roundtrip");
-material_check(se_text_read(staging.materials.paths[copy%128]) != "" && ss_material_get(staging.materials.instances[copy%128],1,0) == 0.125,"second instance roundtrip");
+material_check(se_text_read(staging.materials.paths[dup%128]) != "" && ss_material_get(staging.materials.instances[dup%128],1,0) == 0.125,"second instance roundtrip");
 reopened :: MaterialInstance := staging.materials.instances[2];
 material_check(reopened.bindings[1] == resource && reopened.bindings[2] == 0 && reopened.bindings[3] == 0 && se_text_read(staging.materials.resources[0]) == "assets/surface.png","resource IDs/paths persist without GPU tokens");
 material_check(staging.world.data[9] == 1.0 && staging.world.data[10] == 0.125 && staging.world.data[12] == 0.625,"v3 preserves world G record");
