@@ -4,12 +4,12 @@ title: vchem
 group: Domain Libraries
 icon: fa-flask
 order: 20
-description: Periodic-table data, physical constants, CSR graphs, and BFS/DFS/Dijkstra.
+description: Periodic-table data and physical constants.
 ---
 
 # vchem
 
-`vchem` is the chemistry and graph layer. The facade re-exports two landed sub-modules:
+`vchem` provides chemistry data. The facade imports the landed `vchem_common` sub-module:
 
 ```vyne
 use external "vchem/vchem.vy";
@@ -18,12 +18,11 @@ use external "vchem/vchem.vy";
 | Sub-module | Surface |
 | :--- | :--- |
 | `vchem_common` | Physical constants and periodic-table accessors for elements 1–54 (H through Xe). |
-| `vgraph` | CSR graph construction, BFS, DFS, topological sort, connected components, Dijkstra. |
 
 Import a sub-module directly to keep the compile unit small:
 
 ```vyne
-use external "vchem/vgraph/vgraph.vy";
+use external "vchem/vchem_common/vchem_common.vy";
 ```
 
 ## Constants
@@ -72,64 +71,32 @@ out(vchem.atomic_mass(z));            # 12.011
 out(vchem.symbol(26));                # Fe
 ```
 
-## Graphs
+## Using graphs with chemistry
 
-A graph is a CSR structure:
-
-```vyne
-interface Graph {
-    n      :: Int64,          # node count
-    m      :: Int64,          # directed-edge count
-    adj    :: Array<Int64>,   # neighbour list
-    weight :: Array<Float64>, # parallel weights
-    offset :: Array<Int64>,   # length n+1
-}
-```
-
-Construct from an edge list:
+General-purpose graphs belong to the independent [vgraph](page:vgraph) module.
+Import it explicitly alongside chemistry data:
 
 ```vyne
-from    :: Array<Int64>   := [0, 1, 1, 2];
-to      :: Array<Int64>   := [1, 2, 3, 3];
-weights :: Array<Float64> := [1.0, 2.0, 1.5, 0.5];
+use external "vchem/vchem.vy";
+use external "vgraph/vgraph.vy";
 
-g :: vchem.Types.Graph := vchem.build_graph(4, from, to, weights, false);
+from :: Array<Int64> := [0, 1];
+to :: Array<Int64> := [1, 2];
+g :: vgraph.Types.Graph := vgraph.build_unweighted(3, from, to, false);
+out(vchem.atomic_mass(6));
+out(vgraph.component_count(g));
 ```
 
-`directed = false` adds both directions. `build_unweighted(n, from, to, directed)` uses weight `1.0` for every edge. `vchem.degree(g, i)` returns the degree of a node.
-
-## Algorithms
-
-| Function | Result |
-| :--- | :--- |
-| `vchem.bfs_distances(g, src)` | Hop counts, `-1` for unreachable |
-| `vchem.bfs_order(g, src)` | Visit order |
-| `vchem.dfs_order(g, src)` | DFS preorder |
-| `vchem.connected_components(g)` | Component id per node |
-| `vchem.component_count(g)` | Number of components |
-| `vchem.topological_sort(g)` | Topological order |
-| `vchem.dijkstra(g, src)` | Distances, `INF` for unreachable |
-| `vchem.dijkstra_with_pred(g, src)` | Predecessor vector |
-| `vchem.reconstruct_path(pred, src, dst)` | Node sequence |
-| `vchem.shortest_distance(g, src, dst)` | Single-pair distance |
-| `vchem.shortest_path(g, src, dst)` | Single-pair path |
-
-```vyne
-dist := vchem.bfs_distances(g, 0);
-out(dist[3]);
-
-hop := vchem.shortest_path(g, 0, 3);
-out(hop);
-```
-
-Dijkstra is the O(V²) dense implementation and requires non-negative weights. `vchem.INF` is `1.0e300`; test against it for unreachable nodes. For many single-pair queries, run `dijkstra` once and index the result.
+The former `vchem/vgraph/vgraph.vy` import and `vchem` graph API have moved to
+`vgraph/vgraph.vy` and the `vgraph` namespace. See the [migration guide](page:vgraph).
 
 ## Status
 
-`vchem_common` and `vgraph` are the stable day-one surface. `vmol` and `vsmiles` are planned but not yet written; the facade deliberately does not re-export half-finished modules.
+`vchem_common` is the stable surface. `vmol` and `vsmiles` are planned but not yet written; the facade deliberately does not re-export half-finished modules.
 
 ## See also
 
 - [Library Overview](page:libs)
+- [vgraph](page:vgraph)
 - [vsparse](page:vsparse)
 - [vbio](page:vbio)
