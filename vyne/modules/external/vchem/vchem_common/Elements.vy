@@ -24,7 +24,8 @@ module vchem;
 # Index 0 is a sentinel so `TABLE[z]` works for z in 1..54 with no
 # off-by-one correction. Every numeric table has the same length.
 
-MASS :: Array<Float64> = [
+group vchem {
+MASS :: Array<Float64> := [
     0.0,
     1.008,    4.0026,   6.94,     9.0122,  10.81,
     12.011,   14.007,   15.999,   18.998,  20.180,
@@ -39,7 +40,7 @@ MASS :: Array<Float64> = [
     121.76,   127.60,   126.90,   131.29
 ];
 
-COVALENT_R :: Array<Float64> = [
+COVALENT_R :: Array<Float64> := [
     0.0,
     0.31,     0.28,     1.28,     0.96,    0.84,
     0.76,     0.71,     0.66,     0.57,    0.58,
@@ -54,7 +55,7 @@ COVALENT_R :: Array<Float64> = [
     1.39,     1.38,     1.39,     1.40
 ];
 
-VDW_R :: Array<Float64> = [
+VDW_R :: Array<Float64> := [
     0.0,
     1.20,     1.40,     1.82,     1.53,    1.92,
     1.70,     1.55,     1.52,     1.47,    1.54,
@@ -69,7 +70,7 @@ VDW_R :: Array<Float64> = [
     2.20,     2.06,     1.98,     2.16
 ];
 
-EN :: Array<Float64> = [
+EN :: Array<Float64> := [
     0.0,
     2.20,     0.0,      0.98,     1.57,    2.04,
     2.55,     3.04,     3.44,     3.98,    0.0,
@@ -84,7 +85,7 @@ EN :: Array<Float64> = [
     2.05,     2.10,     2.66,     2.60
 ];
 
-SYM :: Array = [
+SYM :: Array := [
     "",   "H",  "He", "Li", "Be", "B",  "C",  "N",  "O",  "F",
     "Ne", "Na", "Mg", "Al", "Si", "P",  "S",  "Cl", "Ar", "K",
     "Ca", "Sc", "Ti", "V",  "Cr", "Mn", "Fe", "Co", "Ni", "Cu",
@@ -93,7 +94,7 @@ SYM :: Array = [
     "Sn", "Sb", "Te", "I",  "Xe"
 ];
 
-NAME :: Array = [
+NAME :: Array := [
     "",          "Hydrogen",   "Helium",      "Lithium",     "Beryllium",
     "Boron",     "Carbon",     "Nitrogen",    "Oxygen",      "Fluorine",
     "Neon",      "Sodium",     "Magnesium",   "Aluminium",   "Silicon",
@@ -113,7 +114,8 @@ NAME :: Array = [
 # produce. The upper bound is data-driven: if you extend the tables,
 # update this constant.
 # ----------------------------------------------------------------------
-MAX_Z :: Int64 = 54;
+MAX_Z :: Int64 := 54;
+};
 
 fn :: vchem atomic_mass(z :: Int64) -> Float64 {
     if z < 0 || z > vchem.MAX_Z { return 0.0; }
