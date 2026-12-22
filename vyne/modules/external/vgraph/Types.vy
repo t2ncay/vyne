@@ -17,9 +17,9 @@
 
 ruleset { dynamic_casting };
 
-module vchem;
+module vgraph;
 
-group :: vchem Types {
+group :: vgraph Types {
     interface Graph {
         n      :: Int64,          # node count
         m      :: Int64,          # directed-edge count
@@ -31,42 +31,39 @@ group :: vchem Types {
 # Build a graph from an edge list. `from[k] -> to[k]` with the given
 # `w[k]` for k in 0..m-1.
 #
-# `directed` false adds both directions. This is the standard idiom
-# for molecular graphs, which are almost always undirected (a bond
-# between atoms i and j is the same bond regardless of which atom you
-# started from).
+# `directed` false adds both directions for an undirected graph.
 #
 # Two passes. First pass counts degrees so the offset array can be
 # prefix-summed in one sweep. Second pass fills adj and weight.
 # Total O(V + E), no map, no sort, no hash.
-fn :: vchem build_graph(
+fn :: vgraph build_graph(
     n        :: Int64,
     from     :: Array<Int64>,
     to       :: Array<Int64>,
     w        :: Array<Float64>,
     directed :: Bool
-) -> vchem.Graph {
+) -> vgraph.Types.Graph {
     # Effective edge count depends on directionality. A directed graph
     # stores one entry per input edge; an undirected graph stores two
     # (i->j and j->i).
-    input_m :: Int64 = from.size();
-    effective_m :: Int64 = input_m;
+    input_m :: Int64 := from.size();
+    effective_m :: Int64 := input_m;
     if !directed { effective_m = input_m * 2; }
 
     # Pass 1: degree count.
-    degree :: Array<Int64> = [];
+    degree :: Array<Int64> := [];
     through i :: 0..n-1 -> loop { degree.push(0); };
 
     through k :: 0..input_m-1 -> loop {
-        a :: Int64 = from[k];
-        b :: Int64 = to[k];
+        a :: Int64 := from[k];
+        b :: Int64 := to[k];
         degree[a] = degree[a] + 1;
         if !directed { degree[b] = degree[b] + 1; }
     };
 
     # Pass 2: prefix-sum to get offsets.
-    offset :: Array<Int64> = [];
-    running :: Int64 = 0;
+    offset :: Array<Int64> := [];
+    running :: Int64 := 0;
     through i :: 0..n-1 -> loop {
         offset.push(running);
         running = running + degree[i];
@@ -74,9 +71,9 @@ fn :: vchem build_graph(
     offset.push(running);   # sentinel slot at the end
 
     # Pass 3: fill adjacency using a per-node write cursor.
-    adj :: Array<Int64> = [];
-    weight :: Array<Float64> = [];
-    cursor :: Array<Int64> = [];
+    adj :: Array<Int64> := [];
+    weight :: Array<Float64> := [];
+    cursor :: Array<Int64> := [];
     through i :: 0..n-1 -> loop {
         cursor.push(offset[i]);
         # Pre-fill so we can assign by index rather than push.
@@ -87,41 +84,41 @@ fn :: vchem build_graph(
     };
 
     through k :: 0..input_m-1 -> loop {
-        a :: Int64 = from[k];
-        b :: Int64 = to[k];
-        wv :: Float64 = 1.0;
+        a :: Int64 := from[k];
+        b :: Int64 := to[k];
+        wv :: Float64 := 1.0;
         if k < w.size() { wv = w[k]; }
 
-        ca :: Int64 = cursor[a];
+        ca :: Int64 := cursor[a];
         adj[ca] = b;
         weight[ca] = wv;
         cursor[a] = ca + 1;
 
         if !directed {
-            cb :: Int64 = cursor[b];
+            cb :: Int64 := cursor[b];
             adj[cb] = a;
             weight[cb] = wv;
             cursor[b] = cb + 1;
         }
     };
 
-    return vchem.Graph(n, effective_m, adj, weight, offset);
+    return vgraph.Types.Graph(n, effective_m, adj, weight, offset);
 }
 
 # Convenience constructor for an unweighted graph. Every edge has
 # weight 1.0.
-fn :: vchem build_unweighted(
+fn :: vgraph build_unweighted(
     n        :: Int64,
     from     :: Array<Int64>,
     to       :: Array<Int64>,
     directed :: Bool
-) -> vchem.Graph {
-    w :: Array<Float64> = [];
+) -> vgraph.Types.Graph {
+    w :: Array<Float64> := [];
     through _k :: 0..from.size()-1 -> loop { w.push(1.0); };
-    return vchem.build_graph(n, from, to, w, directed);
+    return vgraph.build_graph(n, from, to, w, directed);
 }
 
 # Out-degree of node i.
-fn :: vchem degree(g :: vchem.Types.Graph, i :: Int64) -> Int64 {
+fn :: vgraph degree(g :: vgraph.Types.Graph, i :: Int64) -> Int64 {
     return g.offset[i + 1] - g.offset[i];
 }

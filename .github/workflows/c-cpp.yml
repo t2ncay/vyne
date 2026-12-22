@@ -109,6 +109,9 @@ jobs:
           ./vyne_run --compile -o native_zero_test examples/transpiler/native_zero_side_effects.vy
           ./native_zero_test
 
+      - name: Run standalone graph and chemistry regression suite
+        run: python3 scripts/run_tests.py --suite graph --compiler ./vyne_run
+
       - name: Run optimization exit-status acceptance
         env:
           VYNEC: ./vyne_run

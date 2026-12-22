@@ -72,6 +72,7 @@ out(vmem.total_allocated());
 | :--- | :--- |
 | [`vcsv`](page:vcsv) | RFC 4180 CSV/TSV parse/write, typed columns, vfs-backed I/O. |
 | [`vjson`](page:vjson) | JSON parse, serialize, validate, path access. |
+| [`vgraph`](page:vgraph) | General-purpose CSR graphs, BFS/DFS, connected components, topological sort, and Dijkstra. |
 | [`vtermplot`](page:vtermplot) | Line, scatter, bar, histogram, heatmap, sparkline in the terminal. |
 | [`vplot`](page:vplot) | Universal colorful charts, managed quick starts, bounded live series, ESP32 and image surfaces. |
 
@@ -105,7 +106,7 @@ turn the CPU `vml` API into automatic GPU tensor AD.
 | Library | What it gives you |
 | :--- | :--- |
 | [`vbio`](page:vbio) | DNA/RNA/protein types, codon table, translation, composition, melting temperature. |
-| [`vchem`](page:vchem) | Periodic-table constants and element properties, CSR graph construction, BFS/DFS/Dijkstra. |
+| [`vchem`](page:vchem) | Periodic-table constants and element properties. |
 
 ## Helpers
 

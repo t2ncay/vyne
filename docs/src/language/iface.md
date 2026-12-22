@@ -77,7 +77,7 @@ Pair<Int64, String>(7, "seven");
 Box<Float64>(3.5);
 ```
 
-The constructor name may be qualified by a group. External libraries use this heavily: `vlin.Types.Matrix(...)`, `vstat.Series(data, n)`, `vchem.Graph(...)`.
+The constructor name may be qualified by a group. External libraries use this heavily: `vlin.Types.Matrix(...)`, `vstat.Series(data, n)`, `vgraph.Types.Graph(...)`.
 
 ## Generic interfaces
 

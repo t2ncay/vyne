@@ -239,6 +239,11 @@
           "icon": "fa-code"
         },
         {
+          "id": "vgraph",
+          "title": "vgraph",
+          "icon": "fa-project-diagram"
+        },
+        {
           "id": "vtermplot",
           "title": "vtermplot",
           "icon": "fa-chart-area"

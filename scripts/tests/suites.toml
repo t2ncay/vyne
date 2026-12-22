@@ -18,6 +18,35 @@ patterns = ["examples/test/vml_cpu_mlp_train_test.vy"]
 patterns = ["examples/projects/raylib-showcase/tests/run.py"]
 [suites.optimization]
 patterns = ["examples/optimization/run.py"]
+[suites.graph]
+patterns = ["examples/test/vgraph_test.vy", "examples/test/vchem_test.vy", "examples/vgraph_smoke.vy", "examples/vchem_smoke.vy"]
+
+[[cases]]
+id = "vgraph_algorithms"
+suite = "graph"
+source = "examples/test/vgraph_test.vy"
+kind = "native"
+required = ['vgraph tests passed']
+forbidden = ['FAIL:']
+[[cases]]
+id = "vgraph_standalone"
+suite = "graph"
+source = "examples/vgraph_smoke.vy"
+kind = "native"
+required = ['nodes\s*= 4', 'degree\(0\)\s*= 2', 'hops to 3\s*= 2', 'distance\s*= 4(?:\.0)?', 'path nodes\s*= 4']
+[[cases]]
+id = "vchem_vgraph_integration"
+suite = "graph"
+source = "examples/vchem_smoke.vy"
+kind = "native"
+required = ['C\s+12\.011', 'components\s*= 1', 'dist to 4\s*= 1', 'order\s*= 5']
+[[cases]]
+id = "vchem_standalone"
+suite = "graph"
+source = "examples/test/vchem_test.vy"
+kind = "native"
+required = ['vchem tests passed']
+forbidden = ['FAIL:']
 
 [[cases]]
 id = "peepholes"
