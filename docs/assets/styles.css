@@ -1601,7 +1601,8 @@ table td code { background: var(--teal-glow); border-color: var(--accent-line); 
 .reading-track { height: 3px; margin-top: 10px; overflow: hidden; border-radius: 3px; background: var(--line-strong); }
 .reading-track span { display: block; height: 100%; background: var(--teal); transform: scaleX(0); transform-origin: left; transition: transform 0.18s linear; }
 .toc-tools { display: grid; gap: 12px; border-top: 1px solid var(--line); padding: 18px 0 0 18px; }
-.toc-tools a { display: flex; align-items: center; gap: 8px; font-size: 0.71rem; line-height: 1.5; color: var(--text-3); text-decoration: none; transition: color var(--fast); }
+/* Reserve space for the arrow's hover translation inside the scrollable rail. */
+.toc-tools a { display: flex; align-items: center; gap: 8px; padding-right: 4px; font-size: 0.71rem; line-height: 1.5; color: var(--text-3); text-decoration: none; transition: color var(--fast); }
 .toc-tools a > span { margin-left: auto; }
 .toc-tools a:hover { color: var(--teal); }
 .hero-actions i, .pager-title i, .start-paths strong span, .toc-tools a > span { display: inline-block; transition: transform 0.22s var(--ease); }
