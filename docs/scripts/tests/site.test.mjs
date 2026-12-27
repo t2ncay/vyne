@@ -24,6 +24,7 @@ function fixture(t) {
   for (const asset of ["favicon.svg", "styles.css", "app.js", "theme.js"]) {
     fs.writeFileSync(path.join(dir, "assets", asset), "");
   }
+  fs.writeFileSync(path.join(dir, "vyne_cover.svg"), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   return dir;
 }
 

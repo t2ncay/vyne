@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 774 774" fill="none">
+  <title>Vyne</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="774" y2="774" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2c3035" />
+      <stop offset="1" stop-color="#242c30" />
+    </linearGradient>
+    <linearGradient id="vine" x1="387" y1="188" x2="387" y2="586" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a3d65a" />
+      <stop offset="0.5" stop-color="#58c77d" />
+      <stop offset="1" stop-color="#29b69e" />
+    </linearGradient>
+    <linearGradient id="shade" x1="121" y1="387" x2="653" y2="387" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#26bfa0" stop-opacity="0.3" />
+      <stop offset="1" stop-color="#26bfa0" stop-opacity="0" />
+    </linearGradient>
+    <path id="mark" d="M121 188H300L373 318L342 373L269 240H213L380 534H394L561 240H505L387 452L357 399L473 188H653L426 586H348Z" />
+  </defs>
+  <rect x="0.75" y="0.75" width="772.5" height="772.5" rx="174" fill="url(#tile)" stroke="#56605e" stroke-width="1.5" />
+  <use href="#mark" fill="url(#vine)" />
+  <use href="#mark" fill="url(#shade)" />
+</svg>
