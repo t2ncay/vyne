@@ -13,17 +13,17 @@ header: false
                   <i class="fas fa-circle" style="font-size: 0.5rem; vertical-align: middle"></i>
                   Active development · v0.8.0 + main
                 </div>
-                <h1>The <span class="grad">Vyne</span> language</h1>
+                <div class="hero-kicker">The Vyne language</div>
+                <h1>Numerical computing.<br /><span class="grad">Explicit by design.</span></h1>
                 <p class="lede">
-                  A C-flavored scientific numerical language with
-                  <strong>deterministic region memory</strong>,
-                  <strong>native C output</strong>, an
-                  <strong>AST interpreter</strong> for fast iteration, a
-                  <strong>CUDA device backend</strong>, and a native
-                  <strong>ESP32 and Arduino Uno</strong> firmware path. No garbage collector. No
-                  hidden allocation pauses. Numerical computing, live charts,
-                  and managed desktop graphics in one language.
+                  A C-flavored scientific language with deterministic memory and
+                  native performance. From numerical experiments to CUDA kernels
+                  and microcontroller firmware, keep memory lifetime in your source code.
                 </p>
+                <div class="hero-actions">
+                  <a class="action-primary" data-page="install">Install Vyne <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                  <a class="action-secondary" data-page="tour">Take the language tour <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
                 <div class="hero-stats">
                   <div class="hero-stat"><b>0</b><span>GC pauses</span></div>
                   <div class="hero-stat"><b>3</b><span>execution backends</span></div>
@@ -33,7 +33,23 @@ header: false
               </div>
             </div>
 
+            <div class="start-paths" aria-label="Explore the documentation">
+              <a data-page="regions"><span class="path-index">01 / LANGUAGE</span><strong>Understand the memory model <span aria-hidden="true">↗</span></strong><span>Regions, lifetimes, and predictable allocation.</span></a>
+              <a data-page="libs"><span class="path-index">02 / NUMERICAL STACK</span><strong>Find your library <span aria-hidden="true">↗</span></strong><span>Linear algebra, ML, signal processing, and more.</span></a>
+              <a data-page="esp32"><span class="path-index">03 / HARDWARE</span><strong>Build for embedded <span aria-hidden="true">↗</span></strong><span>Bring the same language to ESP32 and Arduino.</span></a>
+            </div>
+
             <h2 id="what-is-vyne">What Vyne is</h2>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="code-filename">region.vy</span>
+                <span class="code-lang">vyne</span>
+              </div>
+              <div class="code-body" data-lang="vyne"><span class="c-kw">region</span> scratch {
+    xs <span class="c-op">::</span> <span class="c-ty">Array</span>&lt;<span class="c-ty">Float64</span>&gt; <span class="c-op">:=</span> [<span class="c-num">1.0</span>, <span class="c-num">2.0</span>, <span class="c-num">3.0</span>];
+    <span class="c-fn">out</span>(<span class="c-str">"sum "</span> <span class="c-op">+</span> <span class="c-fn">string</span>(xs.<span class="c-fn">sum</span>()));
+}; <span class="c-com"># scratch memory is reclaimed here</span></div>
+            </div>
             <p>
               Vyne is a statically analyzable numerical programming language built
               around one idea:
