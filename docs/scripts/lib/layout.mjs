@@ -11,22 +11,6 @@ export const SITE = {
   version: "v0.8.0",
 };
 
-// Inline brand mark: a gradient tile with a layered chevron "V" (the layers
-// echo the region/arena memory model). Kept inline so there is no extra
-// request and the gradient id stays local.
-const LOGO_MARK = `<svg class="logo-mark" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="vyneMark" x1="0" y1="0" x2="0.45" y2="1">
-              <stop offset="0" stop-color="#67d5be" />
-              <stop offset="0.5" stop-color="#91cfcf" />
-              <stop offset="1" stop-color="#a7a0e8" />
-            </linearGradient>
-          </defs>
-          <rect x="0.5" y="0.5" width="35" height="35" rx="10.5" fill="url(#vyneMark)" />
-          <path d="M9.5 11 L18 24.5 L26.5 11" fill="none" stroke="#080a10" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M13 11 L18 18.8 L23 11" fill="none" stroke="#080a10" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>`;
-
 // Flatten nav.json into an ordered list with section + group info.
 export function flattenNav(nav) {
   const items = [];
@@ -105,7 +89,7 @@ export function renderPage({ nav, item, group, content, rel = "" }) {
     <meta name="description" content="${escapeAttr(description)}" />
     <meta name="color-scheme" content="dark light" />
     <script src="${rel}assets/theme.js"></script>
-    <link rel="icon" type="image/svg+xml" href="${rel}assets/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="${rel}vyne_cover.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -126,7 +110,7 @@ export function renderPage({ nav, item, group, content, rel = "" }) {
     <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
       <div class="sidebar-head">
         <a class="brand" href="${rel}index.html">
-          <span class="brand-badge">${LOGO_MARK}</span>
+          <span class="brand-badge"><img class="logo-mark" src="${rel}vyne_cover.svg" width="36" height="36" alt="" /></span>
           <span class="brand-text">vyne</span>
           <span class="brand-version">${SITE.version}</span>
         </a>
@@ -190,7 +174,16 @@ export function renderPage({ nav, item, group, content, rel = "" }) {
         <aside class="toc" id="toc" aria-label="On this page">
           <div class="toc-inner">
             <div class="toc-title">On this page</div>
+            <span class="toc-marker" id="tocMarker" aria-hidden="true"></span>
             <ul class="toc-list" id="tocList"></ul>
+          </div>
+          <div class="reading-status">
+            <div class="reading-label"><span>Reading progress</span><span id="readingPercent">0%</span></div>
+            <div class="reading-track" aria-hidden="true"><span id="readingFill"></span></div>
+          </div>
+          <div class="toc-tools">
+            <a href="https://github.com/t2ncay/vyne/issues/new?title=${escapeAttr(encodeURIComponent(`Docs: ${item.title}`))}"><i class="far fa-comment" aria-hidden="true"></i> Suggest an improvement <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/t2ncay/vyne/tree/master/docs/src"><i class="far fa-file-code" aria-hidden="true"></i> Documentation source <span aria-hidden="true">↗</span></a>
           </div>
         </aside>
       </div>

@@ -32,12 +32,16 @@
 
   /* ---------------------------------------------------------------- progress */
   var progress = document.getElementById("progressBar");
+  var readingPercent = document.getElementById("readingPercent");
+  var readingFill = document.getElementById("readingFill");
   function updateProgress() {
     if (!progress) return;
     var h = document.documentElement;
     var max = h.scrollHeight - h.clientHeight;
     var pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
     progress.style.width = pct + "%";
+    if (readingPercent) readingPercent.textContent = Math.round(pct) + "%";
+    if (readingFill) readingFill.style.transform = "scaleX(" + pct / 100 + ")";
     if (backToTop) backToTop.classList.toggle("visible", h.scrollTop > 600);
   }
 
@@ -119,10 +123,33 @@
   /* --------------------------------------------------- table of contents */
   var tocList = document.getElementById("tocList");
   var tocEl = document.getElementById("toc");
+  var tocMarker = document.getElementById("tocMarker");
   var mobileToc = document.getElementById("mobileToc");
   var mobileTocList = document.getElementById("mobileTocList");
   var headings = [];
   var tocLinks = [];
+  var currentTocId = null;
+
+  function updateTocMarker(ensureVisible) {
+    if (!tocMarker || !tocEl || !tocEl.getClientRects().length) return;
+    var active = tocList.querySelector("a.active");
+    if (!active) return;
+    var listRect = tocList.getBoundingClientRect();
+    var activeRect = active.getBoundingClientRect();
+    if (ensureVisible === true && (activeRect.top < listRect.top || activeRect.bottom > listRect.bottom)) {
+      tocList.scrollTop += activeRect.top - listRect.top - tocList.clientHeight / 2 + active.offsetHeight / 2;
+      activeRect = active.getBoundingClientRect();
+    }
+    if (activeRect.bottom <= listRect.top || activeRect.top >= listRect.bottom) {
+      tocMarker.style.opacity = "0";
+      return;
+    }
+    var inner = tocEl.querySelector(".toc-inner");
+    var position = active.getBoundingClientRect().top - inner.getBoundingClientRect().top + 2;
+    tocMarker.style.height = Math.max(16, active.offsetHeight - 4) + "px";
+    tocMarker.style.transform = "translateY(" + Math.round(position) + "px)";
+    tocMarker.style.opacity = "1";
+  }
 
   function buildToc() {
     if (!tocList) return;
@@ -171,12 +198,16 @@
   }
 
   function setActiveToc(id) {
+    if (currentTocId === id) return;
+    currentTocId = id;
     tocLinks.forEach(function (a) {
       a.classList.toggle("active", a.getAttribute("href") === "#" + id);
       if (a.classList.contains("active")) a.setAttribute("aria-current", "location");
       else a.removeAttribute("aria-current");
     });
+    updateTocMarker(true);
   }
+  if (tocList) tocList.addEventListener("scroll", function () { updateTocMarker(); }, { passive: true });
 
   var ticking = false;
   function spy() {
@@ -463,6 +494,7 @@
     if (window.innerWidth > 980 && sidebar && sidebar.classList.contains("open")) closeDrawer();
     if (sidebar && !(palette && !palette.hidden) && !sidebar.classList.contains("open")) sidebar.inert = window.innerWidth <= 980;
     updateProgress();
+    updateTocMarker();
   });
 
   /* ---------------------------------------------------------------- init */
@@ -470,6 +502,21 @@
   if (sidebar) sidebar.inert = window.innerWidth <= 980;
   updateProgress();
   spy();
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("reveal-visible");
+        entry.target.classList.remove("reveal-pending");
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px 40px 0px", threshold: 0 });
+    document.querySelectorAll(".page .code-block, .page .table-wrap, .page .admonition, .page .api-block").forEach(function (block) {
+      block.classList.add("reveal-pending");
+      revealObserver.observe(block);
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateTocMarker);
   if (location.hash) {
     var target = document.getElementById(location.hash.slice(1));
     if (target) setTimeout(function () {

@@ -150,6 +150,8 @@ content/<id>.html          generated fragment for each section
 src/                       maintained Markdown/HTML sources
 assets/styles.css          the entire design system
 assets/theme.js            pre-paint appearance preference + selector
+vyne_cover.svg             vector brand icon, also used as the favicon
+vyne_cover.png             original supplied icon artwork
 assets/app.js              progress bar, drawer, TOC, copy, ⌘K search
 assets/search-index.js     generated search data
 assets/srcnn/              showcase images
@@ -191,6 +193,14 @@ Search opens with **Ctrl K** (Windows/Linux), **⌘ K** (macOS), or **/**. Use a
 keys and Enter to navigate, or Escape to close. Results include matching content
 snippets. Search and the mobile navigation contain keyboard focus while open and
 restore it when closed. Reduced-motion preferences are respected.
+
+The vector icon in `vyne_cover.svg` is redrawn from `vyne_cover.png` using SVG
+paths and gradients. The same asset supplies the sidebar mark and favicon.
+Wide screens use a full-width article / outline grid, with prose capped to a
+readable line length. The right outline includes reading progress and links for
+documentation feedback and source. Indicators, disclosures, and content panels
+use restrained motion; text is never scaled or blurred. Pages enter with a
+short fade, including when opened directly from the filesystem.
 
 To review the finished site, open `docs/index.html` directly in a browser, or
 serve `docs/` locally. Also inspect `pages/regions.html`, `pages/vlin.html`, and
