@@ -149,6 +149,7 @@ pages/<id>.html            one generated page per section
 content/<id>.html          generated fragment for each section
 src/                       maintained Markdown/HTML sources
 assets/styles.css          the entire design system
+assets/theme.js            pre-paint appearance preference + selector
 assets/app.js              progress bar, drawer, TOC, copy, ⌘K search
 assets/search-index.js     generated search data
 assets/srcnn/              showcase images
@@ -172,6 +173,31 @@ scripts/lib/               markdown, highlighter, layout, normalizer
 - **A quick one-off page:** `npm run add -- --file ...` still works, but the
   next `sync` will not know about it unless it is moved under `src/`.
 - **Look & feel:** edit `assets/styles.css` (`:root` holds the design tokens).
+
+## Appearance and reading experience
+
+The shared shell uses a mineral charcoal / seafoam dark palette and a mineral
+white / deep teal light palette. The sidebar's **Light / Dark / Auto** selector
+remembers your choice; Auto follows the system preference. `assets/theme.js`
+applies the preference before the stylesheet loads to avoid a theme flash.
+Storage is optional, so previews still work when browser storage is restricted.
+
+Navigation groups are collapsible and remember their state and scroll position
+for the session. The current page's group always starts open. On smaller screens,
+**On this page** appears above the article as an expandable outline. Hover or
+keyboard-focus a heading's `#` link to share that section.
+
+Search opens with **Ctrl K** (Windows/Linux), **⌘ K** (macOS), or **/**. Use arrow
+keys and Enter to navigate, or Escape to close. Results include matching content
+snippets. Search and the mobile navigation contain keyboard focus while open and
+restore it when closed. Reduced-motion preferences are respected.
+
+To review the finished site, open `docs/index.html` directly in a browser, or
+serve `docs/` locally. Also inspect `pages/regions.html`, `pages/vlin.html`, and
+`pages/srcnn.html` for long references, API tables, and image-rich content. The
+maintained shell lives in `scripts/lib/layout.mjs`; rebuild generated HTML after
+changing it. The old root-level `index.js` / `style.css` belong to the legacy
+interface; the generated site uses the assets listed above.
 
 ## Publication and freshness
 
