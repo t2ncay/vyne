@@ -21,7 +21,7 @@ function fixture(t) {
   ] }));
   fs.writeFileSync(path.join(dir, "content/intro.html"), '<h2 id="start">Start</h2><a data-page="guide#details">Guide</a>');
   fs.writeFileSync(path.join(dir, "content/guide.html"), '<h2 id="details">Details</h2><a data-page="intro#start">Home</a>');
-  for (const asset of ["favicon.svg", "styles.css", "app.js"]) {
+  for (const asset of ["favicon.svg", "styles.css", "app.js", "theme.js"]) {
     fs.writeFileSync(path.join(dir, "assets", asset), "");
   }
   return dir;
